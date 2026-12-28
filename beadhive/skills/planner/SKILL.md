@@ -64,7 +64,7 @@ guess, and do not file speculative implementation beads. Propose a **spike molec
 **An idea may arrive as a promoted report.** A hive manager who fields intake with
 `bh work promote <id>` hands a feature/epic-shaped **report** to you — it sits in the planner's
 adopt queue keyed on `intake:promoted` (surface it with `bh work list --label intake:promoted`,
-or fleet-wide via `bh hq intake` before it's promoted). Adopt it as the seed idea for the flow
+or fleet-wide via `bh hub intake` before it's promoted). Adopt it as the seed idea for the flow
 below, **preserving its provenance** (the intake `origin` channel + the reporter that rode the
 report), and decompose it into a gated molecule like any other idea. A first-class mechanical
 adopt path (carrying provenance from the report bead into the filed epic) is planned — until it
@@ -127,6 +127,15 @@ issues:
 handles and form a DAG (acyclic, no orphans); labels must sit in their closed sets. Prose lives
 in the epic/issue fields, not the YAML.
 
+**Acceptance carries the duties.** For each issue, classify its change types — new config key,
+new test, validator/gate/trust file, deleted or moved file, wire or contract change — and pull
+each type's duties from the hive's rules registry (fallback list in the reference) into its
+`acceptance`. Also: add a **rollout-ordering** section whenever the installed version reads or
+verifies what the change touches; cite the **governing ADRs** for the issue's paths (from the
+hive's path-to-ADR map, else grep the policy ADRs) in `design`; and when other molecules are
+open, check **hotspot file overlap** and sequence or batch rather than filing in parallel. Detail
+and fallbacks: **`references/acceptance-duties.md`**.
+
 **Batches** (`batch:<group>`) — tag issues that should be implemented as one unit (one worktree,
 validated/merged once) instead of one-per-worktree. Reach for a batch when issues **contend on
 the same file** or **share expensive validation**. A valid batch must share a model tier (omit
@@ -165,6 +174,10 @@ Spike support is **pure convention** — labels plus a doc format, no new bead t
 - **Decision bead** — label `tag:decision`, `deps:` on **all** spike beads in the molecule. Its
   description instructs: read the spike docs; on **GO** run `/bh:replan <epic>`; on **NO-GO**
   record the ADR in `docs/design/` and close with reason. The close reason carries the verdict.
+  Its **acceptance requires an unanchored independent ADR review** (reviewer sees the ADR and
+  the question, not the author's reasoning) before it may close, and every verdict claim carries
+  an **evidence level** (measured / documented / inferred / assumed). See
+  `references/acceptance-duties.md`.
 - **Spike epic** — also labeled `tag:spike`, so `bh plan status` distinguishes spike molecules
   at a glance.
 - **Re-entry linkage** — the implementation epic's description/`external_ref` links back to the

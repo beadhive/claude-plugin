@@ -1,5 +1,5 @@
 {
-  "description": "beadhive: preflight the bh runtime; steer direct `bd` calls toward the hive-aware `bh bd` passthrough; auto-approve read-only bd/bh calls (mutating verbs still prompt); inject AGF steering for zero-footprint hives at SessionStart",
+  "description": "beadhive: preflight the bh runtime; steer direct `bd` calls toward the `bh` work and plan verbs; auto-approve read-only bd/bh calls (mutating verbs still prompt); inject AGF steering for zero-footprint hives at SessionStart",
   "hooks": {
     "SessionStart": [
       {

@@ -111,7 +111,7 @@ def classify_tool_event(event: dict) -> tuple[str, bool]:
     """Classify one tool event into a TOOL_CLASSES bucket (metrics.md (j)):
 
     - beadhive  — a native `bh <verb>` Bash call that is NOT `bh bd`/`bh git` (e.g. `bh work`,
-                  `bh plan`, `bh rig`); or a `bh:*` Skill invocation.
+                  `bh plan`, `bh hive`); or a `bh:*` Skill invocation.
     - raw-beads — a direct `bd ...` Bash call, OR a `bh bd ...` passthrough (both reach for
                   beads directly, bypassing bh verbs); or a `beads:*` Skill invocation.
     - raw-git   — a direct `git ...` Bash call, OR a `bh git ...` passthrough.

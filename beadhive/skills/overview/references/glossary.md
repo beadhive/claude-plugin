@@ -10,8 +10,8 @@ Terms tagged _(roadmap)_ are settled design on the near-term roadmap.
   security + policy gates at pre-merge / pre-cut / pre-publish. → [beadflow-and-planes.md](beadflow-and-planes.md)
 - **auto** — dispatch mode that collapses an epic only within `auto_budget` and single tier/gate,
   else fans out. → [dispatch-and-scheduling.md](dispatch-and-scheduling.md)
-- **backend** _(roadmap)_ — the pluggable storage engine (`bd`/`br`/`bw`/`nodb`) behind a common
-  jsonl interchange, chosen with `bh beads switch`. → [storage-model.md](storage-model.md)
+- **backend** — the storage engine for beads; `bd` is the only one `bh` ships. Others behind a
+  common jsonl interchange are a _(roadmap)_ design. → [storage-model.md](storage-model.md)
 - **batch group** — several beads run in one shared worktree and merged once, subject to the
   scheduler's four guards. → [dispatch-and-scheduling.md](dispatch-and-scheduling.md)
 - **bead** — the atomic unit of work; a single issue driven through its lifecycle by `bh work`.
@@ -48,18 +48,22 @@ Terms tagged _(roadmap)_ are settled design on the near-term roadmap.
 - **external hive** — a virtualized `kind=external` view of a repo outside the factory boundary,
   contributed to by fork-and-PR; unlike plain `kind=fork`, it forces pushes to `origin` and bases
   worktrees off `upstream`. → [storage-model.md](storage-model.md)
-- **Factory HQ** — the durable cross-hive beads store at `~/.beadhive/hq`, queried with `bh hq`;
-  subsumes the hub. → [storage-model.md](storage-model.md)
+- **Factory HQ** — optional, advanced: the store of a shared HQ (its own beads and fleet
+  configuration, `~/.beadhive/hq`, `bh hq`). One machine needs none; it is not the hub. →
+  [storage-model.md](storage-model.md)
 - **fanout** — the default dispatch mode: each ready bead gets its own developer sub-agent and
   worktree, run in parallel. → [dispatch-and-scheduling.md](dispatch-and-scheduling.md)
 - **Gas Town** — the retired, non-normative nickname layer that mapped aliases onto canonical
   seats; historical only. → [roles-and-seats.md](roles-and-seats.md)
 - **Head Office** — the workspace registry at `~/.beadhive/config.yaml → managed_repos`, one entry per
-  hive; partitioned across the control seats. → [storage-model.md](storage-model.md)
-- **hive** — one repo's beads DB, embedded as Dolt under its gitignored `.beads/`. →
+  hive; partitioned across the control seats. A local file, not an HQ. →
   [storage-model.md](storage-model.md)
-- **hub** — the internal, disposable read-cache aggregation mechanism (`~/.beadhive/hub`) that powers
-  Factory HQ; `bh hub` is a deprecated alias. → [storage-model.md](storage-model.md)
+- **hive** — one repo's beads DB, Dolt, with its local state under the gitignored `.beads/`. →
+  [storage-model.md](storage-model.md)
+- **hq-service** — optional, advanced: a service a shared HQ can put in front of its
+  configuration. One machine needs none. → [storage-model.md](storage-model.md)
+- **hub** — the disposable local read view across your hives (`~/.beadhive/hub`), built by
+  `bh sync`; needs no HQ. → [storage-model.md](storage-model.md)
 - **integration plane** — the execution plane where dispatcher → developer → merger land a
   molecule on an always-green line. → [beadflow-and-planes.md](beadflow-and-planes.md)
 - **merger** — the seat (`merge/`) that serializes approved beads onto the

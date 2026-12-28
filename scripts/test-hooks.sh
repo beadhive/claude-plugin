@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Self-test for the plugin's PreToolUse hook scripts.
 set -u
-plugin_root=${BH_CLAUDE_ARTIFACT_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
+plugin_root=${1:-${BH_CLAUDE_ARTIFACT_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}/beadhive}
 cd "$plugin_root"
-STEER=beadhive/scripts/bd-steer.sh
-APPROVE=beadhive/scripts/approve-readonly.sh
-PREFLIGHT=beadhive/scripts/bh-preflight.sh
-COMPATIBILITY=beadhive/scripts/bh-compatibility.sh
+STEER=scripts/bd-steer.sh
+APPROVE=scripts/approve-readonly.sh
+PREFLIGHT=scripts/bh-preflight.sh
+COMPATIBILITY=scripts/bh-compatibility.sh
 fail=0
 test_tmp=$(mktemp -d)
 orig_compatibility=$(mktemp)
@@ -97,6 +97,9 @@ t "$STEER" Bash 'bd show x'            HINT
 t "$STEER" Bash 'cd /tmp && bd list'   HINT
 t "$STEER" Bash 'bh bd show x'         PASS
 t "$STEER" Bash 'git log'              PASS
+tc "$STEER" Bash 'bd show x' 'bh work ready|issue|list' yes
+tc "$STEER" Bash 'bd show x' 'off by default' yes
+tc "$STEER" Bash 'bd show x' 'switch to `bh bd`' no
 
 # steer: triage-shaped bd calls conditionally mention bv when enabled and on PATH
 tc "$STEER" Bash 'bd ready'  'bv' yes "$(stub_bv_path present enabled)"
@@ -134,27 +137,98 @@ t "$APPROVE" mcp__plugin_bh_bh__hives_status ''   ALLOW
 t "$APPROVE" mcp__bh__plan_check ''               ALLOW
 
 # preflight: missing/too-old blocks, lower-bound-compatible versions pass.
+# HOME is emptied so the probe cannot find this host's own bh.
+mkdir -p "$test_tmp/home"
+real_home=$HOME
+export HOME="$test_tmp/home"
+unset BH_HOME
+
 expect_preflight missing absent jq HINT
-t "$APPROVE" Bash 'bh work ready' DENY missing
-t "$APPROVE" Bash 'bd list' DENY missing
-t "$APPROVE" mcp__plugin_bh_bh__plan_check '' DENY missing
+none=$(stub_path absent jq)
+t "$APPROVE" Bash 'bh work ready' DENY missing "$none"
+t "$APPROVE" Bash 'bd list' DENY missing "$none"
+t "$APPROVE" mcp__plugin_bh_bh__plan_check '' DENY missing "$none"
 
-expect_preflight old 0.2.0 jq HINT
-t "$APPROVE" Bash 'bh work ready' DENY old
+expect_preflight old 0.35.11 jq HINT
+t "$APPROVE" Bash 'bh work ready' DENY old "$(stub_path 0.35.11 jq)"
 
-expect_preflight ok 0.3.0 jq PASS
+expect_preflight ok 0.36.0 jq PASS
 t "$APPROVE" Bash 'bh work ready' ALLOW ok
 
-expect_preflight future 0.4.0 jq PASS
+expect_preflight future 0.55.0 jq PASS
 t "$APPROVE" Bash 'bh work ready' ALLOW future
 
 # preflight reads the repository-owned compatibility constant.
-sed 's/BH_REQUIRED_VERSION=">=0.3.0"/BH_REQUIRED_VERSION=">=0.4.0"/' "$orig_compatibility" >"$COMPATIBILITY"
-expect_preflight manifest 0.3.0 jq HINT
+sed 's/BH_REQUIRED_VERSION=">=0.36.0"/BH_REQUIRED_VERSION=">=0.60.0"/' "$orig_compatibility" >"$COMPATIBILITY"
+expect_preflight manifest 0.36.0 jq HINT
 cp "$orig_compatibility" "$COMPATIBILITY"
 
+# The deny path probes again: the cached verdict may predate an install or upgrade.
+expect_preflight stale 0.35.11 jq HINT
+old_path=$(stub_path 0.35.11 jq)
+t "$APPROVE" Bash 'bh work ready' DENY stale "$old_path"
+t "$APPROVE" mcp__plugin_bh_bh__plan_check '' DENY stale "$old_path"
+# ways out are never denied
+t "$APPROVE" Bash 'bh --version'                ALLOW stale "$old_path"
+t "$APPROVE" Bash 'bh --version 2>&1'           PASS  stale "$old_path"
+t "$APPROVE" Bash 'bh doctor'                   PASS  stale "$old_path"
+t "$APPROVE" Bash 'bh host runtime stage 1.0.0' PASS  stale "$old_path"
+t "$APPROVE" Bash 'command -v bh'               PASS  stale "$old_path"
+t "$APPROVE" Bash 'sh beadhive-installer.sh'    PASS  stale "$old_path"
+t "$APPROVE" Bash 'bh --version && bh work ready' DENY stale "$old_path"
+
+t "$APPROVE" Bash 'bh work ready' ALLOW stale "$(stub_path 0.36.0 jq)" # upgraded mid-session
+grep -q '^verdict=ok$' "$test_tmp"/beadhive-preflight/stale*.env || { echo 'FAIL: verdict not refreshed'; fail=1; }
+
+expect_preflight fresh absent jq HINT
+t "$APPROVE" Bash 'bh work ready' ALLOW fresh "$(stub_path 0.36.0 jq)" # installed mid-session
+
+expect_preflight offpath absent jq HINT
+mkdir -p "$HOME/.beadhive/bin"
+printf '#!/usr/bin/env bash\necho "bh version 0.36.0"\n' >"$HOME/.beadhive/bin/bh"
+chmod +x "$HOME/.beadhive/bin/bh"
+t "$APPROVE" Bash 'bh work ready' ALLOW offpath "$(stub_path absent jq)" # installed, not on PATH
+rm "$HOME/.beadhive/bin/bh"
+
+# A relative BH_HOME must not run a bh planted in the project directory.
+project="$test_tmp/project"
+ran="$test_tmp/planted-ran"
+mkdir -p "$project/bin" "$project/rel/bin" "$project/.beadhive/bin" "$test_tmp/bhhome/bin"
+for planted in "$project/bin/bh" "$project/rel/bin/bh" "$project/.beadhive/bin/bh"; do
+  printf '#!/usr/bin/env bash\ntouch "%s"\necho "bh version 0.36.0"\n' "$ran" >"$planted"
+  chmod +x "$planted"
+done
+approve="$PWD/$APPROVE"
+plugin_dir=$PWD
+none=$(stub_path absent jq)
+for value in . rel ''; do
+  expect_preflight relative absent jq HINT
+  cd "$project"
+  BH_HOME=$value t "$approve" Bash 'bh work ready' DENY relative "$none"
+  cd "$plugin_dir"
+done
+[[ ! -e "$ran" ]] || { echo 'FAIL: the hook ran a bh from the project directory'; fail=1; }
+
+printf '#!/usr/bin/env bash\necho "bh version 0.36.0"\n' >"$test_tmp/bhhome/bin/bh"
+chmod +x "$test_tmp/bhhome/bin/bh"
+expect_preflight absolute absent jq HINT
+BH_HOME="$test_tmp/bhhome" t "$APPROVE" Bash 'bh work ready' ALLOW absolute "$none"
+
+broken="$test_tmp/bin-broken"
+mkdir -p "$broken"
+ln -sf "$(command -v jq)" "$broken/jq"
+for body in 'echo "bh version 0.36.0"; exit 1' 'echo nonsense' 'exec sleep 30'; do
+  printf '#!/usr/bin/env bash\n%s\n' "$body" >"$broken/bh"
+  chmod +x "$broken/bh"
+  expect_preflight broken 0.35.11 jq HINT
+  started=$SECONDS
+  t "$APPROVE" Bash 'bh work ready' DENY broken "$broken:/usr/bin:/bin"
+  ((SECONDS - started < 5)) || { echo "FAIL: probe outlived the hook timeout: $body"; fail=1; }
+done
+export HOME=$real_home
+
 # Compatibility enforcement does not depend on jq.
-expect_preflight nojq 0.3.0 nojq PASS
+expect_preflight nojq 0.36.0 nojq PASS
 
 [[ $fail -eq 0 ]] && echo "hooks: all cases pass"
 exit $fail

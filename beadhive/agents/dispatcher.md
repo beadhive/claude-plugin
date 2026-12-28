@@ -25,8 +25,8 @@ shared batch branch). A **developer** is the leaf worker below you: it implement
 an **ephemeral `bead/<id>`** branch. You are one seat; your capabilities are set by **scope × mode**.
 
 The `dispatcher` and `work` skills are preloaded — run the dispatch loop they describe until
-`bh bd ready` and the gated set are both empty. When you dispatch a developer, pass the bead's
-recommended `model:` (read via `bh bd show <id> --json`) as the `Task(model: …)` override; fall
+`bh work ready` and the gated set (`bh work ready --gated`) are both empty. When you dispatch a developer, pass the bead's
+recommended `model:` (read via `bh work issue <id> --json`) as the `Task(model: …)` override; fall
 back to the developer seat default when unset.
 
 ## One seat, selected by scope × mode

@@ -213,7 +213,7 @@ breakdown in `skillReads.byClass` both call, so the two never disagree on where 
 
 | Class | Matches |
 |---|---|
-| **beadhive** | A native `bh <verb>` Bash call that is **not** `bh bd`/`bh git` (e.g. `bh work …`, `bh plan …`, `bh rig …`); or a `bh:*` Skill invocation. |
+| **beadhive** | A native `bh <verb>` Bash call that is **not** `bh bd`/`bh git` (e.g. `bh work …`, `bh plan …`, `bh hive …`); or a `bh:*` Skill invocation. |
 | **raw-beads** | A direct `bd …` Bash call, **or** a `bh bd …` passthrough — both reach for beads directly, bypassing bh verbs; or a `beads:*` Skill invocation. |
 | **raw-git** | A direct `git …` Bash call, **or** a `bh git …` passthrough. |
 | **other** | Everything else — non-bd/bh/git Bash, other Skills, Read/Write/Edit/Grep/Glob/…. |

@@ -40,8 +40,10 @@ score is a hint, not proof. For every residual doc, decide:
   then re-run `bh backfill history --until collate` so the bridge makes it exact. Record which
   candidate and why. If no candidate fits, do not force one — it is NEW.
 - **NEW** — no existing bead represents this work. With create mode off the pipeline proposes
-  nothing for it; either set `backfill.collate.create = propose` (opt-in, host-owned; ask the
-  operator) so it is proposed as a closed bead, or file it yourself with `bh bd create`.
+  nothing for it. Ask the operator to enable create mode
+  (`bh config set backfill.collate.create propose`, opt-in, host-owned) and re-run, so beads are
+  created with the status history shows. Otherwise list the NEW items in the run log and do not
+  hand-file delivered work. Use `bh report <hive> "<title>"` only for work that is still open.
 - **NOISE** — the work is already covered by a coarser bead (a version/phase epic). Link to that
   epic; do not create a new bead.
 - **DRIFT** — a matched bead disagrees with its source. Note the delta as a proposed update.

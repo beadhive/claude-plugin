@@ -51,8 +51,9 @@ repos live. git-workspace reads this to know where to clone things; bh reads it 
 echo "$GIT_WORKSPACE"    # should print the path, e.g. ~/workspace
 ```
 
-If it's not set, `git-workspace` falls back to `~/workspace`. The `setup` skill (Phase 4)
-already set this. If it is still unset, add it to your shell profile now:
+If it's not set, `git-workspace` falls back to `~/workspace`. The `setup` skill does not set
+it, and `bh` on its own looks in `~/.beadhive/ws` (or `~/workspace` if you already keep repos
+there). If it is unset, add it to your shell profile now:
 
 ```bash
 # in ~/.zshrc or ~/.bashrc

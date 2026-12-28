@@ -56,7 +56,7 @@ Poll gate status across the batch (`bh work issue <gate-id> --json`, `bh work sh
 If a molecule fails conventions:
 
 - `BH_DEBUG=1` is a human override, usable but **must be surfaced loudly in the run summary** — never silently applied.
-- `bh escalate '<msg>'` punts to HQ intake without overriding anything — the safer default when a human isn't actively watching the run.
+- Stop on that bead and report it without overriding anything — the safer default when a human isn't actively watching the run. With an HQ, `bh escalate '<msg>'` also queues it there; with no HQ, `bh escalate` files nothing and exits 1, so put it in the wave summary. Do not set up an HQ to file it.
 
 Never silently retry with an override and move on as if nothing happened; always narrate what was needed and why.
 

@@ -1,6 +1,6 @@
 ---
 name: setup
-description: "Phase 0-4 onboarding driver: walks a macOS or Linux user from zero to a configured Beadhive workspace. Owns the PRE-bh bootstrap (Homebrew on macOS, uv, then the bh binary), wires the MCP server at user scope, runs 'bh setup check' to gate post-bh deps, and hands off to 'bh config init' and the setup-git-workspace sub-skill. Every step probes before acting — safe to re-run. Use when setting up a Beadhive workspace on a new machine or resuming a partial setup. This is machine setup, not hive onboarding (that's `bh hive onboard`, covered by the control skill)."
+description: "Phase 0-4 onboarding driver: walks a macOS or Linux user from zero to a configured Beadhive workspace. Owns the PRE-bh bootstrap (the native bh install: installer script, Homebrew or cargo binstall, then the Nix flake; moves uv tool, pipx and pip copies off), wires the MCP server at user scope, runs 'bh setup check' to gate post-bh deps, and hands off to 'bh config init' and the setup-git-workspace sub-skill. Every step probes before acting — safe to re-run. Use when setting up a Beadhive workspace on a new machine or resuming a partial setup. This is machine setup, not hive onboarding (that's `bh hive onboard`, covered by the control skill)."
 ---
 
 # setup — macOS or Linux → Beadhive workspace
@@ -15,12 +15,25 @@ Ask the user which phase applies to their current state before you begin:
 
 | Skip when... | Jump to |
 |---|---|
-| `brew` already installed | Phase 1b (install uv) |
-| `brew` and `uv` both installed | Phase 2 (install bh) |
-| `bh` installed but MCP not wired | Phase 2b (wire MCP) |
+| `brew` already installed, or not using Homebrew | Phase 1b (uv, a runtime need) |
+| ready to install `bh` | Phase 2 (install bh) |
+| `bh` installed natively or by the flake, MCP not wired | Phase 2b (wire MCP) |
 | `bh` installed and MCP wired | Phase 3 (run bh setup check) |
 | `bh setup check` already green | Phase 4 (bh config init) |
 | config already initialised | Phase 5 (git-workspace walkthrough) |
+
+Whatever the starting rung, a `bh` that came from `uv tool install`, pipx or pip gets the
+[move-off notice](#installed-with-uv-tool-install-pipx-or-pip-move-off-now) first.
+
+**You do not need an HQ.** One machine works on its own: install `bh`, run `bh config init`,
+onboard a repo, then run `bh work ready`. **Agents:** do not set up, join or register with an HQ
+unless the user says "I'm joining an existing HQ as a bead frame" or "I'm setting up an HQ".
+Never guess an HQ address. Beadhive's own HQ is private and is not for users.
+
+This walk is for one machine with no HQ, and needs no server of your own and no Beadhive account.
+
+Supported platforms are Linux (x86_64, arm64) and macOS on Apple Silicon. **Intel (x86_64) macOS
+is not supported**: there is no install route, so stop and say so.
 
 If the user is unsure, start at Phase 0 and let the probes decide.
 
@@ -44,9 +57,10 @@ Restart Claude Code, then invoke `/bh:setup` or load the `setup` skill.
 
 ## Phase 1a — install Homebrew (pre-bh)
 
-This phase is macOS-specific. **On Linux, skip straight to Phase 1b** — `uv` installs without
-Homebrew, and Phase 2's `uv tool install` doesn't need it either. Homebrew is optional on
-Linux (Linuxbrew) but not required by anything downstream in this skill.
+This phase is macOS-specific and only for the Homebrew route.
+**On Linux, skip straight to Phase 1b** (to use Linuxbrew there, just run Phase 2's `brew`
+command). Homebrew is one of three native routes, so it is not required: the installer script
+and cargo binstall need none, and Linuxbrew is optional on Linux.
 
 **Probe first (macOS):**
 
@@ -54,17 +68,16 @@ Linux (Linuxbrew) but not required by anything downstream in this skill.
 command -v brew
 ```
 
-If `brew` is found, skip to Phase 1b.
+If `brew` is found, or the user picks another route, skip to Phase 1b.
 
-If missing, install Homebrew (macOS):
+If missing and wanted, install Homebrew (macOS):
 
 ```sh
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
 After the installer exits, follow any shell-profile instructions it prints (typically
-`eval "$(/opt/homebrew/bin/brew shellenv)"` on Apple Silicon or
-`eval "$(/usr/local/bin/brew shellenv)"` on Intel). Verify:
+`eval "$(/opt/homebrew/bin/brew shellenv)"`). Verify:
 
 ```sh
 brew --version
@@ -72,34 +85,65 @@ brew --version
 
 ---
 
-## Phase 1b — install uv (pre-bh)
+## Phase 1b — uv, a runtime need of the native bh
 
-**Probe first:**
+**Keep `uv`.** The native `bh` uses `uv` to fetch its Python payload on the first run of each
+version. It is not a way to install `bh`, and there is normally nothing to install here:
 
-```sh
-command -v uv
-```
+- Homebrew installs `uv` as a dependency of `bh`.
+- The installer script and cargo binstall builds use a `uv` on `PATH` (0.12.1 or newer), or
+  download a pinned copy once if there is none.
 
-If `uv` is found, skip to Phase 2.
+So move on to Phase 2. Only an offline host, or one with `BH_UV_DOWNLOAD=0`, has to provide `uv`
+itself; see
+[the first run and uv](https://github.com/beadhive/beadhive/blob/main/INSTALL.md#the-first-run-and-uv-standalone-archives).
 
-If missing, install uv (the Python toolchain manager bh uses):
+---
 
-```sh
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
+## Installed with uv tool install, pipx or pip? Move off now
 
-Follow any shell-profile instructions the installer prints. Open a new shell or source your
-profile, then verify:
+**STRONGLY recommended: move off immediately.** `uv tool install`, pipx and pip are
+**no longer the path forward** for installing `bh`. Upgrading that copy is not the fix; switch.
+Probe read-only with `uv tool list`, `pipx list` and `pip show beadhive`.
 
-```sh
-uv --version
-```
+1. **Install natively first** (Phase 2): Homebrew, the attested installer script or cargo
+   binstall. The second choice is the Nix flake.
+2. **Keep MCP working.** The installer script and cargo binstall ship only `bh`, so create the
+   `bh-mcp` link (Phase 2).
+3. **Never `uv tool uninstall` on a host that has adopted the release pointer.** This holds even
+   when nothing uses the old copy and the grep below is empty: uv deletes whatever now sits at its
+   recorded entry points, so it removes the release-pointer links `~/.local/bin/bh`, `bh-mcp` and
+   `bh-host-daemon`. The host has adopted if `ls -l ~/.local/bin/bh*` shows links into
+   `.beadhive` (or your `BH_HOME`), or `bh host runtime status` (bh 0.45.0 or later) names a `current` release.
+4. **Do NOT uninstall the old copy yet** either if any of these applies:
+   - this host runs a daemon or a frame, or has any beadhive unit, and a unit, drop-in or link
+     still depends on the old copy (Frame Bridge and dolt `ExecStartPre` can still run the uv
+     environment's python). Check with
+     `grep -rn 'uv/tools/beadhive' /etc/systemd/system ~/.config/systemd/user`
+     (macOS: `~/Library/LaunchAgents`);
+   - the user needs the `github` or `xtdb` extra, or plugin packages added with `--with`. There is
+     no native or flake replacement for those yet, so they keep their uv copy.
+
+   Never remove a `just install` source build this way either.
+5. **Otherwise remove the old copy** so it does not shadow the new one on `PATH`. Offer whichever
+   of `uv tool uninstall beadhive`, `pipx uninstall beadhive` or `pip uninstall beadhive`
+   matches, and wait for approval. Then open a new shell and check `bh --version` and `bh doctor`.
+
+**OTel:** Homebrew, installer script and cargo binstall installs get no `otel` extra, so a uv
+user who relies on OTel would lose it on those routes. The Nix flake carries the extra.
+
+**Hosts** (daemon or frame) move to the release pointer (bh 0.45.0 or later). On a
+non-frame host run `bh host runtime adopt` once (it may require `--allow-unverified-launcher`), then upgrade with
+`bh host runtime stage`, `switch` and `confirm`. A frame refuses that flag and switches only in a
+declared rollout; follow the
+[adopt runbook](https://github.com/beadhive/beadhive/blob/main/docs/runbooks/adopt-release-pointer.md).
 
 ---
 
 ## Phase 2 — install bh (pre-bh)
 
-This plugin requires `bh >=0.3.0`; install or upgrade to a version in that range before wiring MCP.
+This plugin requires `bh >=0.36.0`; install the current release (the no-HQ behaviour described here
+is that of 0.54.19 or later) before wiring MCP.
 
 **Probe first:**
 
@@ -107,27 +151,103 @@ This plugin requires `bh >=0.3.0`; install or upgrade to a version in that range
 command -v bh
 ```
 
-If `bh` is found, skip to Phase 2b.
-
-If missing, install the bh binary with the `otel` extra so OpenTelemetry signals work out of
-the box (the MCP server ships in the core install — fastmcp is a core dependency):
+If `bh` is found and came from a native route or the flake, skip to Phase 2b. To upgrade a native
+install, run the same route again for the new release. To upgrade a flake install, do **not**
+re-run `nix profile add`: it exits 0 and keeps the old version. Find the entry name, then upgrade
+that entry:
 
 ```sh
-uv tool install 'beadhive[otel]'
+nix profile list
+nix profile upgrade <name>
 ```
 
-Verify the install:
+A long-running host upgrades through the release pointer instead. If `bh` came from
+`uv tool install`, pipx or pip, follow the move-off notice above.
+
+If missing, pick **one** route. Show the command and wait for approval.
+
+### Default: the native bh (installer script, Homebrew or cargo binstall)
+
+The attested installer script. Take `<version>` from `gh release list --repo beadhive/beadhive`;
+it installs `~/.beadhive/bin/bh`:
+
+```sh
+gh release download v<version> --repo beadhive/beadhive -p beadhive-installer.sh
+gh attestation verify beadhive-installer.sh --repo beadhive/beadhive --source-ref refs/tags/v<version>
+sh beadhive-installer.sh
+```
+
+Or Homebrew:
+
+```sh
+brew install beadhive/tap/beadhive
+```
+
+Or cargo binstall (the same release archive; it does not check build attestations, so the
+installer script is the verified path):
+
+```sh
+cargo binstall --git https://github.com/beadhive/beadhive beadhive --no-confirm
+```
+
+The installer script and cargo binstall ship only `bh`, and this plugin runs `bh-mcp`. After
+either one, add the link that matches the route you used (Homebrew ships it).
+
+After the installer script:
+
+```sh
+ln -sf bh ~/.beadhive/bin/bh-mcp
+```
+
+After cargo binstall:
+
+```sh
+ln -sf bh ~/.cargo/bin/bh-mcp
+```
+
+### Second: the Nix flake
+
+It installs `bh`, `bh-mcp` and the pinned `bd`, `dolt`, `gh` and `git-workspace`. It needs nix
+2.30 or newer; installing nix needs root, so that is the user's step.
+
+```sh
+nix profile add github:beadhive/beadhive/stable#stable   # bd 1.3.4
+nix profile add github:beadhive/beadhive/latest#latest   # bd 1.4.2
+```
+
+### Verify
 
 ```sh
 bh --version
 ```
 
-If `bh` is not on `PATH` after install, `uv tool` places binaries in `~/.local/bin`. Add
-it to your shell profile:
+The first run of a native `bh` downloads its payload, so it needs network and is slower. If `bh`
+is not on `PATH` after the installer script, open a new shell or add its directory to your shell
+profile:
 
 ```sh
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.beadhive/bin:$PATH"
 ```
+
+### bd and dolt: three choices
+
+The native routes install `bh` only. Choose one source for `bd` and `dolt`; **Nix is not
+required**.
+
+1. **Homebrew**: `brew install beads`, which pulls in `dolt`. It pins nothing. On 2026-12-23 it
+   installed `bd` 1.4.2 (the version the `latest` channel pins; checked on x86_64 Linux only) and
+   Dolt 2.9.0, which is **not a supported version**: put a supported `dolt` earlier on `PATH`, or
+   use the flake. If the store is not migrated (schema v66), pin before upgrading or use another
+   source: `bd` 1.4.2 refuses it until an explicit one-way migration. `brew pin beads dolt` only
+   holds what is installed.
+2. **Your own `bd` and `dolt` on `PATH`**.
+3. **The Nix flake**, which pins both: `stable` ships bd 1.3.4 and `latest` ships bd 1.4.2, each
+   with Dolt 2.7.7.
+
+`bd` must be a released 1.3.4 or newer and match the store (a 1.4.x `bd` cannot read an unmigrated
+store, a 1.3.x `bd` cannot open a migrated one, and migration is one way). Dolt 2.7.7 is supported
+and 2.3.5 is best effort; `bd` 1.4.x needs Dolt 2.6 or newer. Details:
+[bd and dolt: three choices](https://github.com/beadhive/beadhive/blob/main/INSTALL.md#bd-and-dolt-three-choices).
 
 ---
 
@@ -150,7 +270,9 @@ If missing, register it:
 claude mcp add bh --scope user -- bh-mcp
 ```
 
-The executable is `bh-mcp`, matching the generated MCP configuration.
+The executable is `bh-mcp`, matching the generated MCP configuration. (`INSTALL.md` uses
+`bh mcp install`, which registers `bh mcp serve`: the same server, so do not add both.) If `command -v bh-mcp`
+finds nothing after an installer script or cargo binstall install, create the link from Phase 2.
 
 Verify the entry appears:
 
@@ -199,19 +321,8 @@ bh setup show
 If setup is reported complete and the user already has `~/.beadhive/config.yaml`, this phase may
 already be done. Ask the user; if the config exists and looks correct, skip to Phase 5.
 
-Otherwise, move into `$GIT_WORKSPACE` (the workspace root where all repos live, defaulting
-to `~/workspace`):
-
-```sh
-cd "${GIT_WORKSPACE:-$HOME/workspace}"
-```
-
-If the directory does not exist, create it:
-
-```sh
-mkdir -p "${GIT_WORKSPACE:-$HOME/workspace}"
-cd "${GIT_WORKSPACE:-$HOME/workspace}"
-```
+Otherwise, find the workspace root where all repos live: `$GIT_WORKSPACE` if it is set, otherwise
+`~/.beadhive/ws`, or `~/workspace` if the user already keeps repos there.
 
 Run config init to write the starter config files:
 
@@ -283,7 +394,10 @@ refreshes the cache; that is intentional (the cache reflects the current state o
 - **Post-bh dependency installation** — `bh setup check` surfaces what is missing; follow
   its output rather than re-implementing the probe table here.
 - **Hive onboarding** — once the user has a configured workspace and git-workspace is set up,
-  hive onboarding is driven by `bh hive onboard` and the hive-specific onboarding flow, not by
-  this skill.
+  hive onboarding is driven by `bh hive onboard <provider>/<org>/<repo>` and the hive-specific
+  onboarding flow, not by this skill. After it, `bh work ready` inside that repo is the whole
+  finish line: an empty list is success. For a GitHub repo you can push to, run `gh auth login`
+  first; to keep the hive's beads on this machine only, add `--skip-check push-access-confirmed`.
+- **An HQ** — never part of this walk.
 - **Claude Code project settings** — per-hive `.claude/settings.json` is written by
   `bh hive init --claude`, not here.

@@ -1,11 +1,11 @@
-# Storage & data model — hives, Dolt refs, backends, HQ / Head Office / hub
+# Storage & data model — hives, Dolt refs, backends, Head Office / hub / HQ
 
 How the factory stores issue state, distributes it to agents, and aggregates it across repos.
 
 ## Hive — one beads DB per repo
 
-A **hive** is a single repo's beads database, embedded as Dolt under the repo's gitignored
-`.beads/`. Each repo is its own hive; all authoritative writes happen in the hive. Work is homed
+A **hive** is a single repo's beads database: Dolt, served by the local SQL server `bd` starts,
+with its local state under the repo's gitignored `.beads/`. Each repo is its own hive; all authoritative writes happen in the hive. Work is homed
 *with* the code — ownership and sync follow the repo, and repos move between hosts and orgs
 independently.
 
@@ -15,7 +15,7 @@ excluding `provider`, the dimension most likely to change (github → gitea). A 
 label edit, not a prefix migration.
 
 **Identity lives in labels, not the prefix.** Every issue carries a `provider:` / `org:` /
-`repo:` **triplet** — the hive's registered identity, applied automatically by `bh bd create`.
+`repo:` **triplet** — the hive's registered identity, applied automatically when `bh` creates a bead.
 Because `bd list` has no prefix filter, labels are how you slice the aggregated cross-hive view.
 Orthogonal dimensions (`component:`, `phase:`, `tag:`, …) filter further. The guiding rule: the
 prefix is stable; labels carry current truth, so a provider or org change is a label edit rather
@@ -26,21 +26,22 @@ than data surgery.
 Beads stores issue history under **`refs/dolt/data`** on the *same git remote as the code* — a
 separate ref namespace that never touches `refs/heads/*` (branches and PRs). Consequences:
 
-- **No database to provision and no server to run.** `bh bd dolt push` publishes a hive's data;
-  a fresh clone runs `bh` bootstrap to pull it.
+- **No database to provision and no server for you to run.** Onboarding does the first publish
+  itself when push access is confirmed; `bh hive sync remotes --push --all` publishes later
+  changes, and a fresh clone runs `bh` bootstrap to pull them.
 - **Backup rides the mirror.** Wherever the repo is mirrored carries the beads history too, as
   long as the mirror carries `refs/dolt/data`.
-- The optional local Dolt SQL server is **not** part of this path — it is opt-in infra for a
-  shared/central backend, never required.
+- The local Dolt SQL server is `bd`'s own and starts by itself. No central or shared server is
+  required.
 
 ## The `.beads` stance — what is tracked, what is never committed
 
 The `.beads` directory is split deliberately so bead state distributes cleanly without leaking
 into code branches:
 
-- **Binary-managed, never committed** — the embedded Dolt DB, its locks, and its backups. These
+- **Binary-managed, never committed** — the Dolt DB, its locks, and its backups. These
   are managed by the backend and stay out of git entirely.
-- **Tracked** — `issues.jsonl` plus the hive config, so Factory HQ can hydrate a hive's issues from
+- **Tracked** — `issues.jsonl` plus the hive config, so the hub can hydrate a hive's issues from
   a plain checkout.
 - **Stealth-excluded** — forks and external hives _(roadmap)_ exclude even the tracked `.beads`
   artifacts, so factory metadata never enters an upstream PR.
@@ -54,26 +55,27 @@ a worktree.
 
 ## Pluggable jsonl backends _(roadmap)_
 
-The storage engine is a pluggable backend over a common **jsonl interchange**
-(`.beads/issues.jsonl`). Multiple trackers — `bd`, `br`, `bw`, and `nodb` — implement the same
-interchange, so a hive selects its engine with `bh beads switch <bd|br|nodb>` while every other
-verb stays identical. The jsonl file is the stable contract between engines; the choice of engine
-is a per-hive detail. The phased design for this lives in the repo's
-`docs/design/bead-backend-abstraction.md`, with the engine comparison in `docs/BEAD-BACKENDS.md`.
+`bd` is the only storage engine `bh` ships today; the `beads.engine` config key names it and
+defaults to `bd`. Other trackers (`br`, `bw`, `nodb`) behind a common **jsonl interchange**
+(`.beads/issues.jsonl`) are a design, not a choice you can make yet: see the beadhive repo's
+`docs/design/bead-backend-abstraction.md` and `docs/BEAD-BACKENDS.md`.
 
-## Factory HQ vs Head Office vs hub — three distinct things
+## Head Office vs hub vs Factory HQ — three distinct things
 
-These three names are often confused. They are separate mechanisms:
+These three names are often confused. They are separate mechanisms, and one machine needs only
+the first two:
 
-- **Factory HQ** — the durable cross-hive beads store at `~/.beadhive/hq/`, queried with `bh hq …`
-  (`bh hq bd ready` for actionable work across the whole workspace). It subsumes the hub;
-  `bh hub` is a **deprecated alias** of `bh hq`.
-- **hub** — the internal aggregation *mechanism* at `~/.beadhive/hub`: a disposable read-cache built
-  from every registered hive via beads' multi-repo hydration. Authoritative data always stays in
-  each hive; the hub is just the read view that powers HQ.
 - **Head Office** — the workspace **registry** at `~/.beadhive/config.yaml` (its `managed_repos` list).
   It records one entry per registered hive — `{provider, org, repo, prefix, kind}` — and is the
-  single source of truth for which hives exist.
+  single source of truth for which hives exist. It is a local file, not an HQ.
+- **hub** — a disposable read cache at `~/.beadhive/hub`, built by `bh sync` from every registered
+  hive via beads' multi-repo hydration (`bh hub bd ready`, `bh hub intake`). Authoritative data
+  always stays in each hive. It needs no HQ.
+- **Factory HQ** — **optional, advanced.** A separate store at `~/.beadhive/hq/` for a shared HQ's
+  own beads and fleet configuration (`bh hq …`). The hub's aggregate never goes into it. A shared HQ
+  can also put **hq-service** in front of its configuration. Set one up or join one only when the
+  user asks: [Join an existing HQ](https://github.com/beadhive/beadhive/blob/main/docs/JOIN-HQ.md),
+  [Factory HQ](https://github.com/beadhive/beadhive/blob/main/docs/HQ.md).
 
 ### `bh sync` mechanics
 

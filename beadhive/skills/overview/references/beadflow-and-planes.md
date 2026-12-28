@@ -50,7 +50,7 @@ dispatcher lives one plane down in Integration):
   seat touching **key material**, doing the mechanical commissioning.
 - **controller** (`ctrl/`) — factory telemetry/efficiency; read-mostly, no lifecycle mutation.
 
-Head Office — the workspace registry at `~/.beadhive/config.yaml` — is partitioned: supervisor writes
+Head Office — this machine's workspace registry at `~/.beadhive/config.yaml`, not an HQ — is partitioned: supervisor writes
 policy, director writes fleet/`managed_repos` membership, custodian writes hive config, controller
 reads. A **collapse path** lets a small/single-hive factory run just the **supervisor**, absorbing the
 director/custodian/controller scopes; split them out as the factory grows. These are

@@ -23,18 +23,26 @@ Load the **`work`** skill for verb details, then:
    responsibility move, or coupling reduction, load `bh:refactor` and follow its execution mode.
    For an explicit internal module boundary, port/interface, independently testable subsystem, or
    test-closure isolation, load `bh:modularize`; it loads and strictly extends `bh:refactor`.
-4. Implement with normal git **inside the worktree** (commit freely — it's scratch space).
-   Tip: `git commit --fixup=<target>` as you go.
-5. **Self-refine** before handoff: `bh work show <id>` to see the noise, then
+4. **Load the rules before coding.** Read the bead's governing ADRs (cited in its `design`) and
+   the hive's applicable rules (its rules registry, once `bh work brief` shows them). If the hive
+   has no registry yet, fall back to the ADRs the bead cites plus the repo's contributor docs and
+   CI config.
+5. Implement with normal git **inside the worktree** (commit freely — it's scratch space).
+   Tip: `git commit --fixup=<target>` as you go. Commit WIP; **never `git stash`** (the stash
+   ref is shared across worktrees).
+6. **Self-refine** before handoff: `bh work show <id>` to see the noise, then
    `bh work refine <id> --autosquash` (or `--plan`/`--since`) to squash checkpoints into a
    few clean conventional digests. It's a safe rewrite (backup branch + byte-identical gate),
    so `submit`'s history guard passes.
-6. `bh work check <id>` — run validation; fix until green. See
+7. **Run the hive's policy checks before submit** — the repo-policy key or stateful probe where
+   the hive defines one, else the repo's own check command. `bh work check <id>` — run validation;
+   fix until green. On a real red (remote or local) **stop and fix the cause**; never rerun
+   hoping for green. See
    [Self-testing before submit](#self-testing-before-submit--trust-the-gate-dont-duplicate-it)
    for when to also test by hand versus when that's redundant with this step.
-7. `bh work submit <id>` — hand off to async review. **Submit is not "done"**; your branch
+8. `bh work submit <id>` — hand off to async review. **Submit is not "done"**; your branch
    is the durable handoff, so don't rely on the worktree directory surviving.
-8. `bh work resume <id>` — if review returns changes-requested; address it and re-submit.
+9. `bh work resume <id>` — if review returns changes-requested; address it and re-submit.
 
 Rules: stay inside the worktree; never push `main`, open a PR, or run the merge.
 
@@ -62,15 +70,24 @@ policy failure (bh-u9ip). If either regresses, the old caution below is rational
 
 ## Hitting a tool bug — bottom rung
 
-If you hit a `bh` / `bd` / tool bug while working, fire a one-liner to HQ and keep going:
+If you hit a `bh` / `bd` / tool bug while working, record it and keep going. Do not stop to route
+or investigate; your job is the bead, not the bug.
+
+`bh escalate` needs an HQ, and a machine usually has none. **With no HQ it files nothing:** in an
+agent's non-interactive shell it prints a `NOT filed` warning with your text and exits 1. (In a
+terminal it asks whether to initialize one; answer no.) Do not run `bh hq init` or `bh hq clone`
+to make it work, even though the message suggests it: an HQ is the user's decision.
+
+Instead, put the tool, the command and what happened in your report to whoever dispatched you. They decide whether to file it as an issue.
+
+Only on a machine that already has an HQ:
 
 ```sh
 bh escalate '<what happened> with <tool>'
 ```
 
-Fire-and-forget — do not stop to route or investigate. HQ queues it as `origin:escalation`;
-the director picks it up from `bh hq intake` and decides where it lands. Your job is the
-bead, not the bug.
+It is fire-and-forget: HQ queues it as `origin:escalation`, and the director picks it up from
+`bh hq intake`.
 
 ## Batch (work-group) path
 
