@@ -23,5 +23,5 @@ AGF delivery uses independently reviewed `agf-main-delivery-plan` and delivery e
 not a Hitch publisher receipt or a PR. Local pre-main checks remain transport-only. The
 optional AGF evidence checker verifies captured local Git trees and ancestry; the canonical
 paired helper verifies remote main, and public native acceptance follows the main push.
-Destination QA changes alter only the reviewed transport inventory; generated 0.9.0 bytes,
+Destination QA changes alter only the reviewed transport inventory; generated 0.10.0 bytes,
 original payload sidecar and source/compiler anchors remain unchanged.
