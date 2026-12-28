@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Non-blocking steering hint: nudge direct `bd` calls toward the hive-aware
-# `bh bd` passthrough. For triage/groom/plan/schedule shaped calls, also
+# Non-blocking steering hint: nudge direct `bd` calls toward the `bh` verbs that
+# run on a default install (the raw passthrough is off by default). For triage/groom/plan/schedule shaped calls, also
 # points at bv's --robot-* output when bv is installed (later: a bh verb
 # that wraps bv, preferred over raw bv once one exists). Never blocks and
 # never changes the permission decision.
@@ -9,7 +9,7 @@ cmd=$(jq -r '.tool_input.command // empty' 2>/dev/null)
 # ponytail: matches `bd` at command start or after ;|&& — misses `FOO=1 bd`, fine
 grep -qE '(^|[;&|][;&|]?[[:space:]]*)bd[[:space:]]' <<<"$cmd" || exit 0
 
-msg='beadhive plugin: prefer the `bh bd <args>` passthrough over direct `bd`. It is hive-aware — `bd create` auto-applies provider/org/repo, and `-r <hive>`/`--all` route the call across hives — so direct `bd` can hit the wrong database. This call was not blocked; switch to `bh bd` for subsequent calls.'
+msg='beadhive plugin: in a bh-managed hive, use bh verbs instead of direct `bd`, which skips hive conventions such as the provider/org/repo labels. Read with `bh work ready|issue|list`, file a molecule with `bh plan file`, file a single bug, feature or chore with `bh report <hive> <title>`, and drive beads with `bh work`. The `bh bd` passthrough is off by default and only the operator turns it on (`bh config set passthrough.bd_enabled true`, or BH_BD_PASS_ENABLED=1). This call was not blocked, and a raw `bd` read still works.'
 
 if grep -qE '(^|[;&|][;&|]?[[:space:]]*)bd[[:space:]]+(ready|list|blocked|stale|orphans)([[:space:]]|$)' <<<"$cmd" \
   && command -v bv >/dev/null 2>&1; then

@@ -41,3 +41,8 @@ run already proposed nothing.
 # Notes
 
 Read-only. This is the terminal verification; no further writes.
+
+Later re-runs stay safe after people edit the backfilled beads: a re-run keeps hand edits and
+leaves closed or reopened beads alone. A bead deleted since the apply is the exception: its unit
+is proposed again as NEW, so close unwanted beads instead of deleting them. See the beadhive
+`docs/BACKFILL.md` section "Re-running after hand edits" (`#re-running-after-hand-edits`).

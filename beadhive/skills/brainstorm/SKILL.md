@@ -52,15 +52,16 @@ For each surviving idea, file a **lightweight** bead — not a `bh:planner` mole
 - Label `tag:idea`. Send the bead as one JSON document so prose never passes through the shell; a quoted heredoc keeps backticks and quotes in the description inert:
 
   ```bash
+  # needs the passthrough, which is off by default (step 4 above)
   bh bd create --json - <<'EOF'
   {"title": "<title>", "description": "<description>", "labels": ["tag:idea"]}
   EOF
   ```
 
-  `--json` also takes a list of such objects and cannot be combined with per-field flags such as `-d` or `-l`. `bh bd create` adds the provider/org/repo identity labels itself.
+  `--json` also takes a list of such objects and cannot be combined with per-field flags such as `-d` or `-l`. `bh bd create` adds the provider/org/repo identity labels itself; it is off by default (step 4).
 - No kickoff gate, no epic scaffolding — these are pre-triage capture items.
 
-Use `bh bd create` for this (the gated passthrough fallback `bh:planner` documents) — appropriate here specifically because nothing downstream expects molecule shape yet. This is the one place in the spike loop where `bh bd create` is the right tool instead of `bh plan file`; every other filing step goes through the planner.
+Use `bh bd create` for this (the passthrough fallback `bh:planner` documents, off by default) — appropriate here specifically because nothing downstream expects molecule shape yet. This is the one place in the spike loop where `bh bd create` is the right tool instead of `bh plan file`; every other filing step goes through the planner.
 
 ## Handoff
 

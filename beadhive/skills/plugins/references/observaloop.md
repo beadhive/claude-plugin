@@ -42,8 +42,11 @@ bh config show
 
 The following must be true before a profile can route Beadhive telemetry:
 
-- `bh` is installed with its OTel support. The [setup guide](../../setup/SKILL.md#phase-2--install-bh-pre-bh)
-  shows the supported `beadhive[otel]` installation.
+- `bh` is installed with its OTel support (the `otel` extra). The Nix flake carries it, and a
+  release-pointer host adds it with `bh host runtime stage <version> --extra otel` (bh 0.45.0 or
+  later; then `switch` and `confirm`). Homebrew, installer script and cargo binstall installs get no `otel` extra, so a
+  uv user who relies on OTel would lose it on those routes. The [setup guide](../../setup/SKILL.md#phase-2--install-bh-pre-bh) covers the
+  install routes.
 - OTel is enabled and has a deliberate endpoint/protocol configuration. Use `grpc` or
   `http/protobuf`; do not rely on a guessed protocol.
 - The Observaloop Claude plugin/MCP server is installed and reachable, or

@@ -48,8 +48,8 @@ When `bh work merge` bounces a bead, act on why:
   boundary; the epic stays open either way.)
 
 Only ever merge a fully validated, **approved** bead — the integration branch must stay green
-for every hash. (For manual/odd cases the underlying primitives are still there:
-`bh bd merge-slot acquire` → `git merge --no-ff` → `bh bd close` → `bh bd merge-slot release`.)
+for every hash. `bh work merge` takes the merge slot, merges `--no-ff`, closes the bead and
+releases the slot itself: never do those steps by hand. If it refuses, fix the cause or escalate.
 
 Approval comes from the **reviewer** seat. Before merging — especially a molecule into the
 integration branch — use `bh work review <id> [--run] [--demo]` to walk the change, run tests and a

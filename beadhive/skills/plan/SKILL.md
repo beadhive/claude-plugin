@@ -35,3 +35,7 @@ Output style; applies from the next session).
    unresolved GO/NO-GO question, propose a **spike molecule** (spike beads `tag:spike` + one
    decision bead `tag:decision`) instead of guessing or filing speculative implementation
    beads. The verdict re-enters planning via `/bh:replan <spike-epic>`.
+5. Per issue, put the change-type duties into `acceptance`, add rollout ordering where the
+   installed version reads what changes, cite governing ADRs, and require an unanchored
+   independent ADR review on decision beads — rules and fallbacks in the planner skill's
+   `references/acceptance-duties.md`.

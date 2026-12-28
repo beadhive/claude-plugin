@@ -2,8 +2,8 @@
 
 Use Beadhive (`bh`) for bead lifecycle, hive-aware issue operations, planning, dispatch,
 review and merge flow. Prefer first-class `bh work`/`bh plan` verbs when available.
-Use `bh bd` for low-level bead operations only when the task requires them and no
-first-class verb covers the action.
+The raw `bh bd` passthrough is off by default. Use it only when no first-class verb covers the
+action and the operator has enabled it (`passthrough.bd_enabled`).
 
 Load the relevant role skill before acting:
 

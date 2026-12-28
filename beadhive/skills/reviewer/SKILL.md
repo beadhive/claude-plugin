@@ -50,9 +50,15 @@ branch `wt/bead/issue/<id>`. It prints:
    `file:line`: money/security paths, error handling, branches, loops, parsers, anything touching a
    trust boundary. Verify each against the relevant child's acceptance criteria.
 3. `bh work review <epic> --demo` — demo the feature with the real app (when `demo_cmd` is set).
-4. **Verify completeness:** does the change satisfy the epic's requirements and *every* child's
+4. **Check against the rules.** Verify the change against the hive's applicable rules (its rules
+   registry) and the governing ADRs for the touched paths. With no registry yet, use the ADRs the
+   bead cites plus the repo's contributor docs and CI config. **Run the policy checks** (the
+   hive's repo-policy key or probe, else the repo's own check command) rather than only reading
+   the diff, and **spot-check quantitative claims** (counts, timings, percentages) by
+   recomputing them.
+5. **Verify completeness:** does the change satisfy the epic's requirements and *every* child's
    acceptance? Flag missing logic, requirement conflicts, or untested edge cases.
-5. **Decide:**
+6. **Decide:**
    - **Approve** → `bh work approve <id> --as <you>` — the first-class review-approve verb. It
      resolves the bead's HUMAN review gate through the bh convention layer (attributes you on the
      audit trail, wraps `bd gate resolve` internally), so you need **no** `bh bd` passthrough /
@@ -63,6 +69,9 @@ branch `wt/bead/issue/<id>`. It prints:
      records `review=changes-requested` with your feedback, and points the Dispatcher at the
      Developer's `bh work resume <id>`. For a batch's shared gate, bouncing any member bounces the
      whole group. **Never silently drop work.**
+
+**Seat naming.** Review under a seat name that never shares the author's suffix: if the author
+is `dev/<word>`, you are `rev/<other>`, never `rev/<word>`. Independence is the point.
 
 Approving is a deliberate act: resolve the gate only once you've read the change, seen tests green,
 and confirmed the intent is met. Reviewing never mutates the branch — your output is the decision.

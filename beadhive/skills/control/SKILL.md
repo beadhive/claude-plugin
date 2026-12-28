@@ -4,7 +4,7 @@ name: control
 description: >-
   Shared role guide for the four Control-plane seats — supervisor, director, custodian, and
   controller — that govern the factory itself. Covers the shared tool palette (bh hive /
-  bh config / bh doctor / bh labels / bh hq intake) and per-seat focus areas. Load when
+  bh config / bh doctor / bh label / bh hub intake) and per-seat focus areas. Load when
   operating any Control-plane seat; the per-seat agent def names the specific function and
   decision authority. The one plane that does NOT pair with the `work` skill (except intake
   disposal verbs): Control drives `bh hive` / `bh config` / `bh sync`, never `bh work assign /
@@ -46,9 +46,11 @@ All four Control-plane seats operate through the same verbs (authority level var
 ```bash
 bh hive …         # commission, configure, retire, survey hives
 bh config …       # read/write per-hive or global config keys
-bh labels sync    # reconcile the registry against git-workspace
+bh label sync     # reconcile the registry against git-workspace
 bh doctor         # fleet health: providers, orgs, repos, repo-group auth, warnings
-bh hq intake      # fleet-wide inbox (all intake:untriaged across every hive)
+bh sync           # the hub is a snapshot: sync before `bh hub intake`, again for newer reports
+bh hub intake     # fleet-wide inbox (all intake:untriaged across every hive)
+bh hq intake      # only with an HQ: escalations filed to it
 ```
 
 `bh work` is **restricted to intake disposal only** (see **Terminal routing** below).
@@ -61,7 +63,7 @@ Every other role skill pairs with `work` fully; the Control plane uses it narrow
 > Primary seat: **custodian** (`cust/`). The supervisor may absorb this scope in a small
 > single-hive factory; the director and controller do not commission hives.
 
-Run this loop per hive; everything is `bh hive` / `bh config` / `bh sync` / `bh labels`, never
+Run this loop per hive; everything is `bh hive` / `bh config` / `bh sync` / `bh label`, never
 `bh work`:
 
 ### 1. Discover
@@ -70,7 +72,7 @@ Survey what's out there and what's healthy:
 
 ```bash
 bh hive list --available      # discoverable-but-unregistered repos (zero API calls)
-bh labels sync                # reconcile registry against git-workspace
+bh label sync                # reconcile registry against git-workspace
 bh doctor                     # providers, orgs, repo counts, fleet health, per-repo-group auth, warnings
 bh hive survey --available --sort difficulty   # fleet table with DIFFICULTY scores
 ```
@@ -200,7 +202,7 @@ moving. Soft-archive is the default (recoverable by moving the directory back).
 
 ```bash
 bh hive archive list [--json]                     # list archived repos, sorted oldest-first
-bh hive archive prune [--older-than N[d]] [--all] [--dry-run]   # reclaim space
+bh hive archive prune [--older-than N[d]] [--all-ages] [--dry-run]   # reclaim space
 ```
 
 Config keys:
@@ -216,21 +218,27 @@ bh config set archive.window_days 60
 
 > Primary seat: **director** (`dir/`). The supervisor absorbs this in a small factory.
 
-The director is the **terminal router** for escalations and mis-routed reports. The flat-MVP
-chain is: developer → HQ → director. No auto-routing exists yet; the director decides where
-each item lands.
+The director is the **terminal router** for escalations and mis-routed reports. No auto-routing
+exists yet; the director decides where each item lands.
+
+Escalations exist only where there is an HQ (developer → HQ → director). With no HQ, `bh escalate`
+files nothing and exits 1, and `bh hq intake` reports that there is no HQ: agents then report tool
+bugs to the user, and you route from `bh hub intake` (after `bh sync`). Do not set up an HQ to get
+an escalation queue.
 
 ```bash
-bh hq intake                          # fleet-wide inbox: all intake:untriaged items across every hive
+bh hub intake                         # fleet-wide inbox: all intake:untriaged items across every hive
+bh hq intake                          # only with an HQ: the escalations filed to it
 bh work reroute <id> --to <hive>      # re-file a mis-routed report into the right hive's backlog
 bh work reroute <id> --super <seat>   # keep an ambiguous item in the fleet inbox for a second look
-bh work accept <id> [--type T] [--priority P]   # treat it as real work in the HQ hive
+bh work accept <id> [--type T] [--priority P]   # real work: into that hive's own backlog
 bh work reject <id> --reason "…"      # close it with a reporter-visible reason
 bh work promote <id>                  # hand a feature/epic-shaped item to the planner
 ```
 
 `bh work reroute --to` / `--super` are the primary tools; `accept` / `reject` / `promote` apply
-when the item clearly belongs to HQ or can be decided outright.
+when the item can be decided where it is. Without an HQ, `bh work accept` puts it in the hive's
+own backlog.
 
 ---
 
@@ -267,7 +275,7 @@ reads.
 ## Rules that bite
 
 - **`bh work` is restricted — intake verbs only.** Control's primary verbs are `bh hive` /
-  `bh config` / `bh sync` / `bh labels` / `bh hq intake`. The **one exception**: the
+  `bh config` / `bh sync` / `bh label` / `bh hub intake`. The **one exception**: the
   intake-disposal verbs (`bh work reroute`, `bh work accept`, `bh work reject`, `bh work promote`)
   are the director's for terminal routing. If you reach for `bh work assign / claim / submit /
   merge`, you've stepped into the Integration plane — stop and hand off instead.

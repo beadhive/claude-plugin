@@ -46,13 +46,14 @@ routing). The developer uses `bh escalate` (a top-level `bh` verb, not a `bh wor
 
 | Verb | Does |
 |---|---|
-| `bh escalate '<msg>'` | Fire-and-forget escalation to HQ: files an `intake:untriaged` item with `origin:escalation`. Developer bottom-rung; non-blocking. Requires `bh hq init`. |
+| `bh escalate '<msg>'` | **Needs an HQ; a machine usually has none.** With one: fire-and-forget, files an `intake:untriaged` item with `origin:escalation`. Without one it files nothing and exits 1 (in a terminal it offers to initialize one: answer no). Do not set up an HQ for it; report the bug to whoever dispatched you. |
 | `bh work intake [--source <channel>]` | List this hive's untriaged intake queue (source-agnostic). `--source report\|github\|import` narrows by channel. Dispatcher read-only surface. |
 | `bh work accept <id> [--type T] [--priority P]` | Accept an intake report: set type/priority (both optional) and clear `intake` → backlog. |
 | `bh work reject <id> --reason "…"` | Close a report with a reporter-visible reason. |
 | `bh work reroute <id> --to <hive>` | Re-file a mis-routed report into the right hive. `--super <seat>` bounces an ambiguous item to the director (stays in the fleet-wide inbox). |
 | `bh work promote <id>` | Hand a feature/epic-shaped report to the planner (`intake:promoted`). |
-| `bh hq intake` | Director's fleet-wide inbox: all `intake:untriaged` items across every hive. |
+| `bh hub intake` | Director's fleet-wide inbox: all `intake:untriaged` items across every hive (after `bh sync`; no HQ needed). |
+| `bh hq intake` | Only with an HQ: the escalations filed to it. |
 
 ## Key behaviors
 

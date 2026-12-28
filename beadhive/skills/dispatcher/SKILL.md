@@ -51,9 +51,9 @@ Your duty: keep developers fed with the right work, route review outcomes, and (
 the merge. You do **not** implement beads — that's the Developer sub-agent.
 
 Run this loop until `bh work ready` and the gated set are both empty. The reads this loop needs
-are first-class `bh work` verbs (`bh work ready` / `bh work issue <id>` / `bh work list`) — prefer
-them over the `bh bd` passthrough; their output + `--json` shape is byte-stable, so the loop keeps
-working once the passthrough is gated off.
+are first-class `bh work` verbs (`bh work ready` / `bh work issue <id>` / `bh work list`) — use
+them, not the `bh bd` passthrough, which is off by default; their output + `--json` shape is
+byte-stable.
 
 ### Take the seat (once per epic) — operate from your container's branch
 
@@ -73,7 +73,7 @@ identity — so "open the container" and "attach the seat worktree" are one step
 `wt/bead/<type>/<id>` namespace). This is the **integration-plane** kickoff. (`bh plan
 approve` only readied the beads in `bd ready`; it no longer creates the branch — the planes stay
 separate.) `start` / `assign` / `claim` also re-run the molecule convention check (the same one
-`bh plan verify` surfaces) and refuse a malformed epic — e.g. one hand-rolled with `bh bd create`
+`bh plan verify` surfaces) and refuse a malformed epic — e.g. one hand-rolled with raw `bd create`
 instead of filed by `bh plan file` — with the validator's problem list rather than a cryptic
 refusal or a silent `main` fork (`BH_DEBUG` overrides for humans).
 
@@ -187,7 +187,7 @@ You also field incoming **reports** for the hive(s) you run. Reports arrive sour
 not silt at the bottom of the backlog.
 
 - **See the queue:** `bh work intake` (this hive) — untriaged intake with `bd find-duplicates`
-  surfacing likely dupes so a colliding request isn't triaged as new. `bh hq intake` gives the
+  surfacing likely dupes so a colliding request isn't triaged as new. `bh hub intake` gives the
   director the fleet-wide inbox.
 - **Dispose (type-aware):**
   - `bh work accept <id> [--type T] [--priority P]` — real work → set type/priority, clear intake
@@ -198,8 +198,9 @@ not silt at the bottom of the backlog.
   - `bh work promote <id>` — a feature/epic-shaped request → **hand to the planner** (sets
     `intake:promoted`); the planner adopts it into a gated molecule (do not plan it yourself here).
 
-If you hit a `bh` / `bd` / tool bug yourself, `bh escalate '<what> with <tool>'` — fire-and-forget;
-the director picks it up from `bh hq intake`.
+If you hit a `bh` / `bd` / tool bug yourself: with an HQ, `bh escalate '<what> with <tool>'`
+(fire-and-forget; the director reads `bh hq intake`). With no HQ, `bh escalate` files nothing and
+exits 1: put the bug in your report to the user instead. Do not set up an HQ to file it.
 
 ### Reviewing / approving
 
@@ -224,6 +225,26 @@ recording changes-requested, so a later resubmission cannot be stranded behind a
   rides on the claim/assign refuse-if-assigned-to-another guard. Don't hand one bead to two
   workers, and don't claim or implement work yourself.
 
+### Container hygiene — keep containers current, the host healthy
+
+Detail in [`references/container-hygiene.md`](references/container-hygiene.md). In short:
+
+- **After any landing on the integration branch**, refresh or probe every active container with
+  lifecycle verbs only (`assign`/`claim` refresh; never hand-merge the integration branch).
+- **Probe the merge result before `finish`**: run the repo's check command on a throwaway merge
+  of integration branch + container. A built-in refresh/merge probe is a feature the hive may
+  not have yet; fall back to a manual lifecycle refresh and a scratch merge.
+- **Conflicts**: generated-only → regenerate with the repo's generator; any code conflict →
+  route to the developer, do not resolve it yourself.
+- **Budget concurrent developers and reviewers by host memory and disk**, not count (fallback
+  when unmeasured: a small fixed cap).
+- **Host operations**: use the host quiet mode if the hive has one (it may not yet); fallback is
+  to stop launching and let workers idle. Do not ask agents to pause by message.
+- **Release scope**: whether to hold finishes for a release, or finish freely and cut the
+  release at a commit (when the hive can), is a pending operator decision; state both, follow
+  the operator, do not choose.
+- **After a real remote red**, kill the local full-key fallback run you started and report.
+
 ### Soon: split out the Merger
 
 Today you merge inline. As volume grows, hand approved beads to a dedicated **merger**
@@ -238,3 +259,6 @@ its own agent. See the `merger` skill.
 - **`references/workstream-tier.md`** — workstream tier (epic-of-epics), dispatch by child type,
   nested-dispatcher contract, nesting bounds.
 - **`references/scheduling.md`** — the batch-vs-singleton cost model, triggers, and guards.
+- **`references/container-hygiene.md`** — refreshing containers after landings, pre-finish
+  merge-result probe, generated vs code conflicts, resource-budgeted concurrency, host quiet
+  mode, release-scope options, and killing a local fallback after a remote red.

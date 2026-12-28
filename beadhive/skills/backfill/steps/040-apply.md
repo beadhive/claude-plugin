@@ -38,14 +38,18 @@ What gets written:
 - **Stamps (PRESENT):** `external_ref`, `git.commits` and cross-reference stamps on beads that
   already exist. Nothing is overwritten.
 - **NEW beads (create mode only):** with `backfill.collate.create = propose` the plan creates
-  closed beads for units that matched nothing, with epics, `parent-child` and `blocks` edges for
-  planning sources. With create mode off, NEW work is not written by the pipeline; file the
-  few judged-NEW items with `bh bd create` (run inside the hive: it injects the
-  `provider:/org:/repo:` triplet that plain `bd create` omits).
+  beads for units that matched nothing, with epics, `parent-child` and `blocks` edges for
+  planning sources. A bead is closed when history shows the work done; from bh 0.37.0 a draft or
+  proposed doc is created open and a unit with an opened review starts in progress
+  (`backfill.collate.status.doc_default`). From bh 0.37.1 every created bead carries
+  `backfill.collate.create_priority` (default `2`), not P0. With create mode off, NEW work is not written by the pipeline: ask the
+  operator to enable create mode (`bh config set backfill.collate.create propose`) and re-run, so
+  beads are created with the status history shows. Otherwise list the NEW items in the run log and
+  do not hand-file delivered work. Use `bh report <hive> "<title>"` only for work that is still open.
 - **Gap fill (opt-in):** with `backfill.timeline.gapfill.on_created` on, the beads this apply
   created are gap-filled afterwards into `<run-dir>/gapfill.bdlg` (the store is only read).
 
-Then `bh labels validate` must be green in the hive.
+Then `bh label validate` must be green in the hive.
 
 # Verification (agent_judgment)
 
@@ -64,3 +68,8 @@ envelope rolled back or stopped; do not proceed, and use `pre-state.jsonl` for r
 
 `effect: reversible` — the pre-state export and the audit make the write recoverable. Prefer
 fixing forward (re-stamp, re-label) over deleting history.
+
+To drop a backfilled bead you don't want, **close it; don't delete it**. A re-run matches beads by
+`external_ref` and never rewrites one that was edited, closed or reopened by hand, but a deleted
+bead's unit has nothing to match, so the next run proposes it again as NEW. See the beadhive
+`docs/BACKFILL.md` section "Re-running after hand edits" (`#re-running-after-hand-edits`).

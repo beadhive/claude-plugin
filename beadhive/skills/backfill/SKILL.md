@@ -69,8 +69,12 @@ Collation and planning are always recomputed against the current store.
 
 - **Create mode.** By default (`backfill.collate.create = off`) a run is link-only: a unit that
   matches no bead projects nothing, and the plan reports how many events were not proposed. Set
-  `backfill.collate.create = propose` to have such units proposed as closed beads. Treat that as
-  the NEW-bead path and review every one before apply.
+  `backfill.collate.create = propose` to have such units proposed as new beads. Treat that as
+  the NEW-bead path and review every one before apply. A bead is created closed when history
+  shows the work done; from bh 0.37.0 a draft or proposed doc comes in open
+  (`backfill.collate.status.doc_default`, default `from-doc`; `closed` restores 0.36 output), and
+  a later run closes it when closing evidence appears. From bh 0.37.1 created beads carry
+  `backfill.collate.create_priority` (default `2`).
 - **HTML docs.** Markdown docs are read by default; add `html` to `backfill.sources.docs.formats`
   to read `.html` / `.htm` docs too (title, `<meta>` status/date, a visible `Status:` line).
 - **Sources.** `--sources` (default `backfill.history.sources` = `git,docs,planning`). `github`
